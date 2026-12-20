@@ -1,0 +1,9 @@
+{
+  "name": "Mi Dinero - Control Financiero",
+  "short_name": "Mi Dinero",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0c1513",
+  "theme_color": "#10251f",
+  "description": "Control de ingresos, gastos, deudas y ahorro."
+}

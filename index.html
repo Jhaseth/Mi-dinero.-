@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10251f">
+<meta name="description" content="Control personal de ingresos, gastos, deudas y ahorro.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Mi Dinero</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1513;--panel:#14231f;--panel2:#1a2e28;--line:#294239;--text:#eef6f1;--muted:#a9bcb2;--green:#55d69a;--red:#ff8b83;--gold:#f2c66d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:24px 18px 18px;background:linear-gradient(145deg,#15352a,#10221d);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:25px}header p{margin:5px 0 0;color:var(--muted);font-size:13px}
+main{max-width:760px;margin:auto;padding:16px 14px 40px}
+.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:14px}.tab{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:12px;padding:10px 13px;white-space:nowrap}.tab.active{background:#24513d;color:#fff;border-color:#367d5c}
+.view{display:none}.view.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{background:var(--panel2);padding:13px;border-radius:13px}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:21px;margin-top:5px;overflow-wrap:anywhere}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:14px 0 8px;color:var(--muted)}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1915;color:var(--text);font:inherit}
+button{border:0;border-radius:11px;padding:12px 14px;background:#27784f;color:white;font-weight:650;font:inherit;cursor:pointer}
+button.secondary{background:#263a33;border:1px solid var(--line)}button.danger{background:#713b38}button.small{padding:7px 10px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}.muted{color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}
+.bar{height:8px;border-radius:99px;background:#263b33;overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%;background:var(--green)}
+.entry{padding:11px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}
+.entrytop{display:flex;justify-content:space-between;gap:8px}.entry small{color:var(--muted)}
+.notice{color:var(--muted);font-size:12px;line-height:1.5}
+.empty{color:var(--muted);text-align:center;padding:20px 8px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+@media(min-width:600px){main{padding-top:22px}.grid.three{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>Mi Dinero</h1><p>Control diario de ingresos, gastos, deudas y ahorro · COP</p></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="inicio">Resumen</button>
+<button class="tab" data-tab="registro">Registrar día</button>
+<button class="tab" data-tab="presupuesto">Presupuesto</button>
+<button class="tab" data-tab="historial">Historial</button>
+<button class="tab" data-tab="respaldo">Respaldo</button>
+</div>
+
+<section id="inicio" class="view active">
+<div class="grid">
+<div class="metric"><small>Ingreso de este mes</small><strong id="mIncome">$0</strong></div>
+<div class="metric"><small>Gastos registrados</small><strong id="mExpense">$0</strong></div>
+<div class="metric"><small>Balance del mes</small><strong id="mBalance">$0</strong></div>
+<div class="metric"><small>Ahorro registrado</small><strong id="mSaved">$0</strong></div>
+</div>
+<div class="card">
+<h2>Tu objetivo</h2>
+<div class="row"><span class="muted">Meta de ahorro mensual</span><b id="goalLabel">$2.000.000</b></div>
+<div class="row"><span class="muted">Ahorro acumulado este mes</span><b id="goalCurrent">$0</b></div>
+<div class="bar"><i id="goalBar" style="width:0%"></i></div>
+<p class="notice" id="goalText">Registra tus movimientos para ver tu avance.</p>
+</div>
+<div class="card">
+<h2>Separación diaria sugerida</h2>
+<div id="dailyPlan"></div>
+<p class="notice">Cálculo basado en los días laborados configurados. Ajusta el presupuesto cuando cambien tus gastos.</p>
+</div>
+<div class="card">
+<h2>Proyección de ahorro</h2>
+<div class="grid three">
+<div class="metric"><small>3 meses</small><strong id="p3">$0</strong></div>
+<div class="metric"><small>6 meses</small><strong id="p6">$0</strong></div>
+<div class="metric"><small>12 meses</small><strong id="p12">$0</strong></div>
+</div>
+</div>
+</section>
+
+<section id="registro" class="view">
+<div class="card">
+<h2>Registrar movimiento diario</h2>
+<form id="entryForm">
+<label>Fecha</label><input id="date" type="date" required>
+<label>Ingresos brutos del día</label><input id="income" type="number" min="0" step="100" placeholder="Ej. 190000" required>
+<label>Gastos del trabajo (gasolina, mantenimiento, datos…)</label><input id="workCost" type="number" min="0" step="100" value="0">
+<label>Gastos personales del día</label><input id="personalCost" type="number" min="0" step="100" value="0">
+<label>Dinero separado para ahorro</label><input id="saved" type="number" min="0" step="100" value="0">
+<label>Pago de deudas</label><input id="debtPaid" type="number" min="0" step="100" value="0">
+<label>Nota (opcional)</label><input id="note" maxlength="120" placeholder="Ej. jornada completa">
+<div class="actions"><button type="submit" id="saveEntry">Guardar movimiento</button><button type="reset" class="secondary">Limpiar</button></div>
+</form>
+<p class="notice">El balance diario se calcula como ingresos menos costos de trabajo, gastos personales, ahorro separado y pagos de deuda.</p>
+</div>
+</section>
+
+<section id="presupuesto" class="view">
+<div class="card">
+<h2>Configurar presupuesto mensual</h2>
+<form id="budgetForm">
+<label>Días de trabajo al mes</label><input id="days" type="number" min="1" max="31">
+<label>Meta de ingreso bruto diario</label><input id="targetIncome" type="number" min="0">
+<label>Meta de ahorro mensual</label><input id="targetSaving" type="number" min="0">
+<label>Alimentación</label><input id="food" type="number" min="0">
+<label>Vivienda</label><input id="home" type="number" min="0">
+<label>Servicios</label><input id="services" type="number" min="0">
+<label>Gasolina mensual</label><input id="fuel" type="number" min="0">
+<label>Otros gastos</label><input id="other" type="number" min="0">
+<label>Cuotas de deudas mensuales</label><input id="debt" type="number" min="0">
+<div class="actions"><button type="submit">Guardar presupuesto</button></div>
+</form>
+</div>
+<div class="card"><h2>Meta diaria calculada</h2><div id="budgetResult"></div></div>
+</section>
+
+<section id="historial" class="view">
+<div class="card">
+<h2>Movimientos guardados</h2>
+<label>Mes</label><input id="filterMonth" type="month">
+<div id="historyList"></div>
+</div>
+</section>
+
+<section id="respaldo" class="view">
+<div class="card">
+<h2>Respaldo de tus datos</h2>
+<p class="notice">Tus movimientos y presupuesto se guardan en este dispositivo. Exporta una copia periódicamente para no perderlos si cambias de celular o borras los datos del navegador.</p>
+<div class="actions"><button id="exportBtn">Descargar copia de seguridad</button><button id="importBtn" class="secondary">Restaurar copia</button><input id="importFile" type="file" accept="application/json" hidden></div>
+<p class="notice" id="backupStatus"></p>
+</div>
+<div class="card">
+<h2>Privacidad</h2><p class="notice">Los datos se almacenan localmente en este navegador. No se envían a un servidor ni se sincronizan automáticamente con otros dispositivos.</p>
+<button class="danger" id="clearBtn">Borrar todos mis datos</button>
+</div>
+</section>
+<footer>Mi Dinero · Herramienta de organización personal. No sustituye asesoría financiera.</footer>
+</main>
+<script>
+const KEY='miDinero_v1';
+const defaults={days:26,targetIncome:190000,targetSaving:2000000,food:1000000,home:700000,services:500000,fuel:400000,other:200000,debt:0};
+let state=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{budget:defaults,entries:[]}}catch(e){return {budget:defaults,entries:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+const $=id=>document.getElementById(id);
+const num=id=>Math.max(0,Number($(id).value)||0);
+const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Math.round(n||0));
+const monthNow=()=>new Date().toISOString().slice(0,7);
+$('date').value=new Date().toISOString().slice(0,10);
+$('filterMonth').value=monthNow();
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab,.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');render()}));
+function budgetTotal(b){return b.food+b.home+b.services+b.fuel+b.other+b.debt+b.targetSaving}
+function render(){
+ const b=state.budget, m=$('filterMonth').value||monthNow(), entries=state.entries.filter(e=>e.date.startsWith(m));
+ const sum=k=>entries.reduce((s,e)=>s+(Number(e[k])||0),0);
+ const inc=sum('income'), work=sum('workCost'), personal=sum('personalCost'), saved=sum('saved'), debtPaid=sum('debtPaid');
+ $('mIncome').textContent=money(inc);$('mExpense').textContent=money(work+personal+debtPaid);
+ $('mBalance').textContent=money(inc-work-personal-saved-debtPaid);$('mSaved').textContent=money(saved);
+ $('goalLabel').textContent=money(b.targetSaving);$('goalCurrent').textContent=money(saved);
+ let pct=b.targetSaving?Math.min(100,saved/b.targetSaving*100):0;$('goalBar').style.width=pct+'%';$('goalText').textContent=`Has alcanzado ${pct.toFixed(1)}% de tu meta de ahorro mensual.`;
+ const items=[['Alimentación',b.food],['Vivienda',b.home],['Servicios',b.services],['Gasolina',b.fuel],['Otros gastos',b.other],['Cuotas de deuda',b.debt],['Ahorro',b.targetSaving]];
+ $('dailyPlan').innerHTML=items.map(([n,v])=>`<div class="row"><span>${n}</span><b>${money(v/b.days)} / día</b></div>`).join('');
+ $('p3').textContent=money(b.targetSaving*3);$('p6').textContent=money(b.targetSaving*6);$('p12').textContent=money(b.targetSaving*12);
+ const required=budgetTotal(b)/b.days;
+ $('budgetResult').innerHTML=`<div class="row"><span>Presupuesto mensual completo</span><b>${money(budgetTotal(b))}</b></div><div class="row"><span>Ingreso diario mínimo estimado</span><b class="${required<=b.targetIncome?'green':'red'}">${money(required)}</b></div><div class="row"><span>Meta diaria configurada</span><b>${money(b.targetIncome)}</b></div><div class="row"><span>Margen diario estimado</span><b class="${b.targetIncome-required>=0?'green':'red'}">${money(b.targetIncome-required)}</b></div>`;
+ $('historyList').innerHTML=entries.length?entries.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`<div class="entry"><div class="entrytop"><b>${e.date}</b><b>${money(e.income)}</b></div><small>Trabajo: ${money(e.workCost)} · Personal: ${money(e.personalCost)} · Ahorro: ${money(e.saved)} · Deuda: ${money(e.debtPaid)}</small><div class="entrytop"><small>${(e.note||'Sin nota').replace(/[<>&"]/g,'')}</small><button class="small danger" data-del="${e.id}">Eliminar</button></div></div>`).join(''):'<div class="empty">No hay movimientos para este mes.</div>';
+ document.querySelectorAll('[data-del]').forEach(btn=>btn.addEventListener('click',()=>{if(confirm('¿Eliminar este movimiento?')){state.entries=state.entries.filter(e=>e.id!==btn.dataset.del);save()}}));
+}
+$('budgetForm').addEventListener('submit',e=>{e.preventDefault();let b={};Object.keys(defaults).forEach(k=>b[k]=num(k));b.days=Math.max(1,Math.min(31,b.days));state.budget=b;save();alert('Presupuesto guardado en este dispositivo.')});
+function fillBudget(){Object.keys(defaults).forEach(k=>$(k).value=state.budget[k]??defaults[k])}
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();let entry={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),date:$('date').value,income:num('income'),workCost:num('workCost'),personalCost:num('personalCost'),saved:num('saved'),debtPaid:num('debtPaid'),note:$('note').value};state.entries.push(entry);save();$('entryForm').reset();$('date').value=new Date().toISOString().slice(0,10);alert('Movimiento guardado.');});
+$('filterMonth').addEventListener('change',render);
+$('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='respaldo-mi-dinero.json';a.click();URL.revokeObjectURL(url);$('backupStatus').textContent='Copia de seguridad descargada.'});
+$('importBtn').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',async e=>{try{let f=e.target.files[0];if(!f)return;let data=JSON.parse(await f.text());if(!data.budget||!Array.isArray(data.entries))throw Error();state=data;save();$('backupStatus').textContent='Copia restaurada correctamente.'}catch(err){alert('El archivo no parece ser una copia válida de Mi Dinero.')}});
+$('clearBtn').addEventListener('click',()=>{if(confirm('Esto borrará permanentemente todos los movimientos y el presupuesto guardados en este navegador. ¿Continuar?')){state={budget:defaults,entries:[]};save();fillBudget()}});
+fillBudget();render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>

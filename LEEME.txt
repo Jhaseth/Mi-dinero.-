@@ -1,0 +1,26 @@
+MI DINERO – APP DE CONTROL FINANCIERO
+
+CONTENIDO
+- index.html: aplicación.
+- manifest.webmanifest: configuración instalable.
+- sw.js: caché para funcionamiento sin conexión después de la primera carga.
+
+FUNCIONES
+- Registrar ingresos diarios, costos de trabajo, gastos personales, ahorro y pagos de deuda.
+- Presupuesto editable por categorías y días trabajados.
+- Resumen mensual y proyección de ahorro.
+- Historial filtrable por mes.
+- Exportar e importar copia de seguridad JSON.
+- Guardado automático local en el navegador del dispositivo.
+
+IMPORTANTE SOBRE INSTALACIÓN EN ANDROID
+Esta es una PWA (aplicación web instalable), no un APK nativo.
+Para instalarla como aplicación y habilitar el modo sin conexión:
+1. Publica el contenido de esta carpeta en un alojamiento HTTPS (por ejemplo, un hosting estático).
+2. Abre la dirección HTTPS en Chrome en Android.
+3. Menú ⋮ > Instalar aplicación o Añadir a pantalla principal.
+4. Ábrela una vez con Internet. Después podrá cargar sin conexión.
+
+Los datos se guardan en el almacenamiento local del navegador/dispositivo. No se sincronizan con otros teléfonos. Exporta copias de seguridad regularmente. Si borras los datos del navegador, puedes perder los registros no respaldados.
+
+La app parte de un presupuesto editable: alimentación 1.000.000; vivienda 700.000; servicios 500.000; gasolina 400.000; otros 200.000; ahorro 2.000.000; 26 días de trabajo. La cuota mensual de deudas inicia en 0 porque aún no se ha informado el importe.
